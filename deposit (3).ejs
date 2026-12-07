@@ -1,0 +1,248 @@
+<%- include('../partials/head', {title: title}) %>
+<%- include('../partials/client-header') %>
+<%
+  const hasBtc = (depositWallets || []).some(function (wallet) { return wallet.currency === 'BTC'; });
+%>
+
+<main class="page">
+
+  <div class="page-head">
+    <div>
+      <h2 class="page-title">Deposit funds</h2>
+      <p class="page-sub">Send crypto to your deposit address, then confirm it below.</p>
+    </div>
+  </div>
+
+  <% if (success && success.length > 0) { %>
+    <div class="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"><%= success %></div>
+  <% } %>
+  <% if (error && error.length > 0) { %>
+    <div class="mb-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"><%= error %></div>
+  <% } %>
+
+  <% if (!depositWallets || depositWallets.length === 0) { %>
+
+    <div class="card">
+      <div class="empty">
+        <span class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zM21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </span>
+        <p class="text-sm font-medium text-slate-700 dark:text-slate-200">Deposits are being set up</p>
+        <p class="max-w-sm text-sm muted">No deposit addresses are available right now. Please check back shortly or contact support.</p>
+      </div>
+    </div>
+
+  <% } else { %>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+      <!-- Deposit -->
+      <div class="card lg:col-span-2">
+        <div class="card-header"><h3 class="card-title">Deposit cryptocurrency</h3></div>
+        <div class="card-body">
+          <form action="/client/deposit" method="POST" class="space-y-5">
+
+            <div class="max-w-md">
+              <label for="currency" class="label">Asset</label>
+              <select id="currency" name="currency" class="input">
+                <% depositWallets.forEach(function (wallet, index) { %>
+                  <option value="<%= wallet.currency %>" data-address="<%= wallet.address %>" <%= index === 0 ? 'selected' : '' %>><%= wallet.currency %></option>
+                <% }); %>
+              </select>
+            </div>
+
+            <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+              Send only <span id="assetHint" class="font-semibold"><%= depositWallets[0].currency %></span> to this address. Sending any other asset may result in permanent loss.
+            </div>
+
+            <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
+              <div id="qrcode" class="inline-flex shrink-0 self-start rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700"></div>
+
+              <div class="w-full flex-1">
+                <label class="label">Deposit address</label>
+                <div class="flex">
+                  <input type="text" id="depositAddress" readonly value="<%= depositWallets[0].address %>" class="input rounded-r-none font-mono text-xs">
+                  <button type="button" onclick="copyAddress(this)" class="btn btn-primary rounded-l-none">Copy</button>
+                </div>
+                <p class="hint">Network confirmations required before funds are credited.</p>
+              </div>
+            </div>
+
+            <% if (hasBtc) { %>
+            <!-- MoonPay purchase (BTC only) — revealed once the address is copied -->
+            <div id="moonpayBlock" class="hidden">
+              <div class="rounded-xl border border-brand-200 bg-brand-50/60 p-4 dark:border-brand-500/30 dark:bg-brand-500/5">
+                <div class="flex items-start gap-3">
+                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">M</span>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-slate-900 dark:text-white">New to crypto? Buy BTC instantly with MoonPay</p>
+                    <p id="moonpayHint" class="mt-1 text-sm text-slate-600 dark:text-slate-300" aria-live="polite">
+                      Copy your BTC deposit address above to unlock the purchase button.
+                    </p>
+                    <p id="moonpayReady" class="mt-1 hidden text-sm text-slate-600 dark:text-slate-300" aria-live="polite">
+                      Address copied. MoonPay will send the BTC straight to it.
+                    </p>
+                    <a id="moonpayCta" href="https://www.moonpay.com/buy/btc" target="_blank" rel="noopener noreferrer"
+                       class="btn btn-primary mt-3 hidden">
+                      Buy BTC on MoonPay
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <% } %>
+
+            <div class="grid grid-cols-1 gap-5 border-t border-slate-100 pt-5 sm:grid-cols-2 dark:border-slate-800">
+              <div>
+                <label for="amount" class="label">Amount you sent</label>
+                <input type="number" id="amount" name="amount" step="0.00000001" min="0.00000001" class="input" placeholder="0.00" required>
+              </div>
+              <div>
+                <label for="txHash" class="label">Transaction hash <span class="font-normal muted">(optional)</span></label>
+                <input type="text" id="txHash" name="txHash" class="input font-mono text-xs" placeholder="0x… / txid" autocomplete="off">
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-full sm:w-auto">I've sent the funds</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Help -->
+      <div class="space-y-6">
+
+        <% if (hasBtc) { %>
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">How to buy from MoonPay</h3>
+            <span class="badge badge-brand">BTC</span>
+          </div>
+          <div class="card-body">
+            <p class="text-sm muted">MoonPay lets you buy Bitcoin with a card or bank transfer — no exchange account needed.</p>
+
+            <ol class="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-300">
+              <li class="flex gap-3"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">1</span>Copy your <strong class="mx-1">BTC</strong> deposit address from this page.</li>
+              <li class="flex gap-3"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">2</span>Click <strong class="mx-1">Buy BTC on MoonPay</strong> — it appears once you've copied the address.</li>
+              <li class="flex gap-3"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">3</span>Enter the amount you want to buy (USD is the default).</li>
+              <li class="flex gap-3"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">4</span>Complete MoonPay's quick identity check if asked — this is required by regulation.</li>
+              <li class="flex gap-3"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">5</span>Confirm the destination wallet shows your copied BTC address, then pay.</li>
+              <li class="flex gap-3"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">6</span>Come back here and submit the amount + transaction hash so we can track it.</li>
+            </ol>
+
+            <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+              Buy <strong>BTC only</strong>. If you buy a different asset, or the destination address isn't the one you copied, your funds may be lost. MoonPay's fees, limits and availability depend on your region.
+            </div>
+          </div>
+        </div>
+        <% } %>
+
+        <div class="card card-body">
+          <h3 class="card-title">How it works</h3>
+          <ol class="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-300">
+            <li class="flex gap-3"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">1</span>Choose the asset you're sending.</li>
+            <li class="flex gap-3"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">2</span>Copy the address or scan the QR code.</li>
+            <li class="flex gap-3"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">3</span>Send the funds from your external wallet.</li>
+            <li class="flex gap-3"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">4</span>Confirm below so we can track it.</li>
+            <li class="flex gap-3"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">5</span>Funds are credited after confirmation.</li>
+          </ol>
+        </div>
+
+        <div class="card card-body">
+          <h3 class="card-title">Good to know</h3>
+          <ul class="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-300">
+            <li class="flex gap-2.5"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500"></span>Always double-check the asset and address.</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500"></span>Deposits show as pending until confirmed.</li>
+            <li class="flex gap-2.5"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500"></span>Add the transaction hash to speed up review.</li>
+          </ul>
+          <a href="/client/transactions" class="mt-4 inline-block text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">View transaction history</a>
+        </div>
+      </div>
+    </div>
+
+  <% } %>
+</main>
+
+<script>
+  (function () {
+    var select = document.getElementById('currency');
+    var addressInput = document.getElementById('depositAddress');
+    var assetHint = document.getElementById('assetHint');
+    var qrContainer = document.getElementById('qrcode');
+    if (!select || !addressInput) return;
+
+    function currentCurrency() {
+      var option = select.options[select.selectedIndex];
+      return option ? option.value : '';
+    }
+
+    function setCopied(copied) {
+      var cta = document.getElementById('moonpayCta');
+      if (!cta) return;
+      var hint = document.getElementById('moonpayHint');
+      var ready = document.getElementById('moonpayReady');
+      cta.classList.toggle('hidden', !copied);
+      if (hint) hint.classList.toggle('hidden', copied);
+      if (ready) ready.classList.toggle('hidden', !copied);
+    }
+
+    function renderQr(address) {
+      if (!qrContainer || !window.QRCode) return;
+      qrContainer.innerHTML = '';
+      if (address) new QRCode(qrContainer, { text: address, width: 132, height: 132 });
+    }
+
+    function sync() {
+      var option = select.options[select.selectedIndex];
+      var address = option ? option.getAttribute('data-address') : '';
+      addressInput.value = address || '';
+      if (assetHint) assetHint.textContent = option ? option.value : '';
+      renderQr(address);
+
+      var block = document.getElementById('moonpayBlock');
+      if (block) block.classList.toggle('hidden', currentCurrency() !== 'BTC');
+      setCopied(false);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text);
+      }
+      return new Promise(function (resolve, reject) {
+        try {
+          var helper = document.createElement('textarea');
+          helper.value = text;
+          helper.setAttribute('readonly', '');
+          helper.style.position = 'fixed';
+          helper.style.left = '-9999px';
+          document.body.appendChild(helper);
+          helper.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(helper);
+          ok ? resolve() : reject(new Error('copy failed'));
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    window.copyAddress = function (btn) {
+      var value = addressInput.value;
+      if (!value) return;
+      copyText(value).then(function () {
+        var original = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = original; }, 1500);
+        if (currentCurrency() === 'BTC') setCopied(true);
+      }).catch(function () {
+        addressInput.focus();
+        addressInput.select();
+      });
+    };
+
+    select.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+
+<%- include('../partials/footer') %>

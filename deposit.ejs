@@ -1,0 +1,43 @@
+<%- include('../partials/head', {title: title || 'Deposit'}) %>
+<%- include('../partials/admin-header') %>
+
+<main class="page">
+
+  <div class="page-head">
+    <div>
+      <h2 class="page-title">Deposit addresses</h2>
+      <p class="page-sub">Wallets clients send funds to. Manage these in Settings.</p>
+    </div>
+    <a href="/admin/settings" class="btn btn-secondary btn-sm">Manage in settings</a>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Asset</th><th>Deposit address</th><th>Label</th><th class="text-right">Status</th></tr>
+        </thead>
+        <tbody>
+          <% if (!depositWallets || depositWallets.length === 0) { %>
+            <tr>
+              <td colspan="4" class="text-center muted">
+                No deposit addresses configured yet. Add one in
+                <a href="/admin/settings" class="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">Settings</a>.
+              </td>
+            </tr>
+          <% } %>
+          <% (depositWallets || []).forEach(function (wallet) { %>
+            <tr>
+              <td class="font-medium text-slate-900 dark:text-white"><%= wallet.currency %></td>
+              <td class="font-mono text-xs muted"><%= wallet.address %></td>
+              <td class="muted"><%= wallet.label || '—' %></td>
+              <td class="text-right"><span class="badge badge-success">Active</span></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
